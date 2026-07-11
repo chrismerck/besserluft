@@ -28,6 +28,16 @@ group (windows closed, no compressors).
 | Metrics | `besserluft/metrics.py` | comfort-violation integrals, energy, compressor-minutes-while-home, meditation violations |
 | Visualization | `besserluft/viz.py` | shared-axis panels: past obs, forecast ±σ band, predicted do-nothing vs plan, actuator strips, occupancy/meditation shading; HTML replay scrubber |
 
+![Thursday noon during the heat-wave scenario](docs/img/heatwave_thursday_noon.png)
+
+*The planner's information state at Thursday noon in the `heatwave_midweek`
+scenario: past observations, the forecast ±σ band showing the incoming heat,
+and predicted indoor trajectories under "do nothing" (grey — CO₂ hits
+~5400 ppm during the 6-person meditation, RH 90%) vs the recommended plan
+(green — pre-flushed, pre-dried, quiet). The orange band is the meditation
+window; grey bands are away hours; the bottom strips show executed (solid)
+and recommended (translucent) actuation.*
+
 ## Quickstart
 
 ```bash
@@ -93,7 +103,7 @@ Deliberate choices the plan document left open (or that needed interpretation):
   smart-plug power draw in deployment), so the KF never needs to model
   hysteresis.
 
-## Results (seed-1 demo runs)
+## Results (demo runs)
 
 ### Parameter learning & identifiability (`experiments/identifiability.py`)
 
@@ -106,24 +116,48 @@ RH rebound, fan-only block), then MAP over all 18 parameters:
   model: **0.12 vs 1.21 °C** (Ta), **2.2 vs 12.5 %RH**, **26 vs 309 ppm** CO₂
   at 12 h; similar at 48 h.
 
-### Baselines vs planner (7 days, `experiments/matrix.py`)
+### Baselines vs planner — full matrix (7 days, seed 1, `experiments/matrix.py`)
 
-See `runs/matrix/summary.md` after running; the headline (mild week with cool
-nights, good forecasts):
+Two representative scenarios below; all four are in `runs/matrix/summary.md`
+after running the script.
 
-| metric | naive | reactive | planner |
-|---|---|---|---|
-| °C·h above band (home) | 0 | 5.5 | 4.6 |
-| %RH·h above 60 | 0 | 1134 | 19 |
-| ppm·h CO₂ > 800 (occupied) | 4083 | 21226 | 13223 |
-| energy (kWh) | 42.4 | 15.7 | 30.4 |
-| compressor-min while home | 2201 | 0 | 1843 |
-| meditation violations (min) | 109 | 0 | **0** |
+**hot_humid** (the dehumidifier-vs-window scenario):
 
-The planner holds RH (the basement's key comfort problem) at a fraction of the
-reactive baseline's violations while using ~28% less energy than naive and
-shifting compressor time toward away hours. Naive is comfortable but loud
-(109 min of compressor noise *during meditation*) and expensive.
+| metric | naive | reactive | planner/good | planner/mediocre |
+|---|---|---|---|---|
+| °C·h > band (home) | 19.2 | 177.7 | 129.5 | 131.2 |
+| %RH·h > 60 | 0 | 1905 | 209 | 172 |
+| ppm·h CO₂ > 800 (occ.) | 4083 | 24726 | 10817 | 8953 |
+| energy (kWh) | 109.0 | 39.9 | 60.6 | 63.8 |
+| compressor-min while home | 5939 | 5 | 3933 | 4155 |
+| meditation violations (min) | 150 | 0 | **0** | **0** |
+
+**mild_cool_nights** (the free-cooling scenario):
+
+| metric | naive | reactive | planner/good | planner/mediocre |
+|---|---|---|---|---|
+| °C·h > band (home) | 0 | 5.5 | 4.6 | 6.8 |
+| %RH·h > 60 | 0 | 1134 | 19 | 46 |
+| ppm·h CO₂ > 800 (occ.) | 4083 | 21226 | 13223 | 12421 |
+| energy (kWh) | 42.4 | 15.7 | 30.4 | 33.8 |
+| compressor-min while home | 2201 | 0 | 1843 | 2142 |
+| meditation violations (min) | 109 | 0 | **0** | **0** |
+
+Reading the matrix:
+
+- **Meditation violations are zero for the planner and reactive baseline in
+  every scenario**; naive racks up 109–150 min of compressor noise during
+  meditation per week.
+- **Planner vs naive:** 28–44% less energy across scenarios, at the cost of
+  some above-band °C·h — that is the quiet preference binding (naive buys its
+  comfort by running compressors ~40% of the time the occupant is home).
+- **Planner vs reactive:** the reactive baseline is perfectly quiet but lets
+  basement RH blow out (800–1900 %RH·h above 60); the planner holds RH to a
+  few percent of that by shifting dehumidifier duty into away hours.
+- **Forecast quality (good vs mediocre)** shifts metrics by ~10–50% on
+  individual comfort dimensions in this single-seed run, with no consistent
+  winner across dimensions — a multi-seed study is the natural next
+  experiment before drawing conclusions here.
 
 ### Observed emergent behaviors
 
