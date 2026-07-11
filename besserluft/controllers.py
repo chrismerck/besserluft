@@ -134,21 +134,22 @@ class PlannerController(Controller):
 
         a = self.plan.action_at(t)
         obs = history.latest()
-        # Translate commanded duties into setpoints (plan section 2.7): a low
-        # setpoint forces the compressor on via hysteresis; a high setpoint
-        # keeps fan-only ventilation without compressor noise.
+        # Translate commanded duties into appliance modes (plan section 2.7):
+        # d=1 -> cooling with a low setpoint so the compressor engages;
+        # fan without d -> explicit fan-only mode (ventilation, no compressor).
         ac_on = bool(a[A_FAN] or a[A_D])
+        fan_only = not bool(a[A_D])
         ac_sp = obs["Ta"] - 2.0 if a[A_D] else 30.0
         dh_on = bool(a[A_H])
         window = int(a[A_WIN])
         # Hard section-5.2 enforcement, independent of plan slot alignment:
         # meditation means no compressors, windows shut, fan only if quiet.
         if bool(self.schedule.in_meditation(t)):
-            window, dh_on = 0, False
+            window, dh_on, fan_only = 0, False, True
             ac_on = bool(a[A_FAN]) and self.schedule.cfg.fan_quiet_enough
-            ac_sp = 30.0
         return Command(window_desired=window, ac_on=ac_on,
-                       ac_setpoint=float(ac_sp), dh_on=dh_on, dh_setpoint=40.0)
+                       ac_setpoint=float(ac_sp), ac_fan_only=fan_only,
+                       dh_on=dh_on, dh_setpoint=40.0)
 
 
 def make_controller(name: str, schedule, volume_m3: float,

@@ -59,6 +59,18 @@ def test_ac_hysteresis_cycles():
     assert temps[-1] < 26.5  # regulated near/below the setpoint
 
 
+def test_fan_only_never_runs_compressor():
+    """Regression: fan-only mode keeps the compressor off even in a hot room
+    (the old setpoint-30 emulation engaged it above 30.5 C — e.g. heat waves,
+    violating the meditation quiet rule)."""
+    sim = make_sim()
+    sim.x[0] = sim.x[1] = 32.0
+    for _ in range(120):
+        obs = sim.step(Command(ac_on=True, ac_fan_only=True, ac_setpoint=24.0))
+        assert obs.d == 0
+        assert obs.fan == 1
+
+
 def test_duty_zero_when_powered_off():
     sim = make_sim()
     for _ in range(60):

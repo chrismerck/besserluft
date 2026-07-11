@@ -21,9 +21,9 @@ def weather_config(name: str) -> WeatherConfig:
         # mild start, heat wave (and humidity) arrives around Thursday (day 3)
         return WeatherConfig(
             T_mean=23.0, T_diurnal_amp=5.0, dp_mean=15.0, dp_diurnal_amp=1.0,
-            T_seasonal=SeasonalSpec(kind="ramp", amplitude=8.0, ramp_day=3.0,
+            T_seasonal=SeasonalSpec(kind="ramp", amplitude=6.0, ramp_day=3.0,
                                     ramp_width_days=0.5),
-            dp_seasonal=SeasonalSpec(kind="ramp", amplitude=5.0, ramp_day=3.0,
+            dp_seasonal=SeasonalSpec(kind="ramp", amplitude=4.0, ramp_day=3.0,
                                      ramp_width_days=0.5))
     raise ValueError(f"unknown scenario: {name}")
 

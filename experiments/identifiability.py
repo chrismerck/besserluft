@@ -44,7 +44,7 @@ class ScriptedProbes(Controller):
             if 0.0 <= hod < 8.0:  # dehumidifier probe, then RH rebound
                 cmd.dh_on, cmd.dh_setpoint = True, 35.0
             if 19.0 <= hod < 21.0:  # fan-only ventilation probe while home
-                cmd.ac_on, cmd.ac_setpoint = True, 30.0
+                cmd.ac_on, cmd.ac_fan_only = True, True
         return cmd
 
 

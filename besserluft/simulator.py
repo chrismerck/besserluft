@@ -22,6 +22,7 @@ class Command:
     window_desired: int = 0  # occupant opens/closes only when home
     ac_on: bool = False  # AC powered: fan (and fresh-air intake) runs
     ac_setpoint: float = 24.0  # degC; compressor cycles on hysteresis
+    ac_fan_only: bool = False  # explicit fan mode: ventilation, compressor locked out
     dh_on: bool = False  # dehumidifier powered
     dh_setpoint: float = 50.0  # %RH
 
@@ -88,7 +89,7 @@ class GroundTruthSim:
     # -- appliance hysteresis ------------------------------------------------
 
     def _update_ac(self, cmd: Command):
-        if not cmd.ac_on:
+        if not cmd.ac_on or cmd.ac_fan_only:
             self.ac_comp = False
             return
         Ta = self.x[I_TA]
